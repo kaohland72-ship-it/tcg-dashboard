@@ -667,14 +667,19 @@ tr:hover td{background:rgba(255,255,255,.018)}
     <div class="sw" style="padding:18px;margin-bottom:24px">
       <div class="sh" style="margin-bottom:6px">
         <span class="st">Sealed Cost vs Market Value</span>
-        <span style="font-size:10px;color:var(--muted)">SKUs with market price entered — sorted by return %</span>
+        <span style="font-size:10px;color:var(--muted)">SKUs with market price entered</span>
+        <span style="font-size:10px;color:var(--muted);display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          Sort
+          <select id="sum-cvm-sort" onchange="renderSummary()" style="padding:3px 7px;font-size:10.5px"><option value="return">Return %</option><option value="cagr">CAGR (lowest first)</option><option value="cagr-high">CAGR (highest first)</option></select>
+          Target CAGR <input type="number" id="sum-target-cagr" step="1" style="width:60px;padding:3px 6px;font-size:10.5px" onchange="setTargetCagr(this.value)"/>%
+        </span>
       </div>
       <div style="font-size:10px;color:var(--muted);margin-bottom:12px">
         Positive P&amp;L = product has appreciated above cost — strong listing candidate. Negative = selling below cost.
       </div>
       <div class="tw sc" style="max-height:280px">
         <table>
-          <thead><tr><th>SKU</th><th>Game</th><th>On Hand</th><th>Avg Cost</th><th>Mkt Price</th><th>Cost Basis</th><th>Market Value</th><th>Unrealized P&amp;L</th><th>Return %</th><th>Days</th></tr></thead>
+          <thead><tr><th>SKU</th><th>Game</th><th>On Hand</th><th>Avg Cost</th><th>Mkt Price</th><th>Cost Basis</th><th>Market Value</th><th>Unrealized P&amp;L</th><th>Return %</th><th title="Annualized return using cost-weighted holding time">CAGR</th><th>Days</th></tr></thead>
           <tbody id="sum-cost-mkt-body"></tbody>
         </table>
       </div>
@@ -824,6 +829,11 @@ tr:hover td{background:rgba(255,255,255,.018)}
               <option value="Lorcana">Lorcana</option>
               <option value="Yu-Gi-Oh">Yu-Gi-Oh</option>
               <option value="One Piece">One Piece</option>
+              <option value="Final Fantasy">Final Fantasy</option>
+              <option value="Gundam">Gundam</option>
+              <option value="Vibes">Vibes</option>
+              <option value="My Little Pony">My Little Pony</option>
+              <option value="Shard Bugs">Shard Bugs</option>
               <option value="Other">Other</option>
             </select>
           </div>
@@ -912,6 +922,11 @@ tr:hover td{background:rgba(255,255,255,.018)}
             <option value="Lorcana">Lorcana</option>
             <option value="Yu-Gi-Oh">Yu-Gi-Oh</option>
             <option value="One Piece">One Piece</option>
+            <option value="Final Fantasy">Final Fantasy</option>
+            <option value="Gundam">Gundam</option>
+            <option value="Vibes">Vibes</option>
+            <option value="My Little Pony">My Little Pony</option>
+            <option value="Shard Bugs">Shard Bugs</option>
             <option value="Other">Other</option>
           </select>
         </div>
@@ -997,6 +1012,8 @@ tr:hover td{background:rgba(255,255,255,.018)}
     <div class="sh" style="margin-top:4px">
       <span class="st">Cost vs Market Value</span>
       <span id="inv-cvm-count" style="font-size:10.5px;color:var(--muted)"></span>
+      <select id="inv-cvm-game" onchange="renderCostVsMarket()" style="max-width:150px;padding:4px 9px;font-size:10.5px"><option value="">All Games</option></select>
+      <select id="inv-cvm-type" onchange="renderCostVsMarket()" style="max-width:170px;padding:4px 9px;font-size:10.5px"><option value="">All Product Types</option></select>
       <select id="inv-cvm-filter" onchange="renderCostVsMarket()" style="max-width:180px;padding:4px 9px;font-size:10.5px">
         <option value="all">All SKUs</option>
         <option value="priced">Priced only</option>
@@ -1007,7 +1024,7 @@ tr:hover td{background:rgba(255,255,255,.018)}
     </div>
     <div style="font-size:10px;color:var(--muted);margin-bottom:8px">Enter market prices in the SKU Tagger above to populate this table. Sorted by return % — highest performers first.</div>
     <div class="tw sc" style="max-height:300px;margin-bottom:24px">
-      <table><thead><tr><th>SKU</th><th>Game</th><th>On Hand</th><th>Avg Cost</th><th>Mkt Price</th><th>Cost Basis</th><th>Market Value</th><th>Unrealized P&amp;L</th><th>Return %</th><th>Days</th></tr></thead>
+      <table><thead><tr><th>SKU</th><th>Game</th><th>On Hand</th><th>Avg Cost</th><th>Mkt Price</th><th>Cost Basis</th><th>Market Value</th><th>Unrealized P&amp;L</th><th>Return %</th><th title="Annualized return using cost-weighted holding time">CAGR</th><th>Days</th></tr></thead>
       <tbody id="inv-cvm-body"></tbody></table>
     </div>
 
@@ -1175,61 +1192,6 @@ tr:hover td{background:rgba(255,255,255,.018)}
       </table>
     </div>
 
-    <!-- ── PRICE SNAPSHOT LOG ── -->
-    <div class="snap-section">
-      <div class="sh">
-        <span class="st">Price History</span>
-        <span style="font-size:10.5px;color:var(--muted)">Market price snapshots recorded automatically on each import</span>
-      </div>
-
-      <!-- Card picker + chart -->
-      <div class="snap-card-picker">
-        <div class="fg" style="flex:2;min-width:200px">
-          <label>View price history for card</label>
-          <select id="snap-card-sel" onchange="renderSnapChart()" style="width:100%">
-            <option value="">— Select a card —</option>
-          </select>
-        </div>
-        <div class="fg" style="flex:1;min-width:120px">
-          <label>Filter by set</label>
-          <select id="snap-set-filter" onchange="populateSnapCardSel(); renderSnapChart()" style="width:100%">
-            <option value="">All Sets</option>
-          </select>
-        </div>
-        <div style="display:flex;gap:6px;align-items:end;padding-bottom:1px">
-          <div class="chart-tabs" style="margin-bottom:0">
-            <button class="chart-tab active" id="snap-win-btn-30"  onclick="setSnapWindow(30,this)">1M</button>
-            <button class="chart-tab"        id="snap-win-btn-90"  onclick="setSnapWindow(90,this)">3M</button>
-            <button class="chart-tab"        id="snap-win-btn-365" onclick="setSnapWindow(365,this)">12M</button>
-            <button class="chart-tab"        id="snap-win-btn-0"   onclick="setSnapWindow(0,this)">All</button>
-          </div>
-        </div>
-      </div>
-      <div class="snap-chart-box" id="snap-chart-box">
-        <div class="snap-empty">Select a card above to view its price history over time.</div>
-      </div>
-
-      <!-- Full snapshot log table -->
-      <div class="sh" style="margin-top:4px">
-        <span class="st">All Snapshots</span>
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-          <input type="text" id="snap-log-search" placeholder="Search card name or set..." style="max-width:200px;padding:4px 9px;font-size:11px" oninput="renderSnapLog()"/>
-          <select id="snap-log-set" onchange="renderSnapLog()" style="max-width:140px;padding:4px 9px;font-size:10.5px">
-            <option value="">All Sets</option>
-          </select>
-          <span id="snap-log-count" style="font-size:10.5px;color:var(--muted)"></span>
-        </div>
-      </div>
-      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:11px;padding:12px 14px;margin-top:10px">
-        <div class="snap-hist-row snap-hist-hdr" style="margin-bottom:4px">
-          <span>Date</span><span>Card</span><span>Market Price</span><span>Qty on Hand</span><span>Total Value</span>
-        </div>
-        <div id="snap-log-body" style="max-height:380px;overflow-y:auto">
-          <div class="snap-empty">No price history yet. Price snapshots are recorded automatically each time you import a CSV.</div>
-        </div>
-      </div>
-    </div>
-
   </div>
 </div>
 <!-- ══════════════ LOCATION TRACKER ══════════════ -->
@@ -1289,6 +1251,11 @@ tr:hover td{background:rgba(255,255,255,.018)}
           <option value="Lorcana">Lorcana</option>
           <option value="Yu-Gi-Oh">Yu-Gi-Oh</option>
           <option value="One Piece">One Piece</option>
+          <option value="Final Fantasy">Final Fantasy</option>
+          <option value="Gundam">Gundam</option>
+          <option value="Vibes">Vibes</option>
+          <option value="My Little Pony">My Little Pony</option>
+          <option value="Shard Bugs">Shard Bugs</option>
         </select>
         <button class="btn btn-sm btn-outline" onclick="exportLocations()">⬇ Export CSV</button>
         <button class="btn btn-sm btn-outline" onclick="assignAllUnassigned()">Assign All to Home</button>
@@ -1595,6 +1562,12 @@ function receiveInventory(){
   const date=document.getElementById('buy-date').value||todayIso();
   if(!sku||!qty||qty<=0||isNaN(cost)||cost<=0){alert('Please fill SKU, Qty and Unit Cost.');return;}
   lots.push({id:Date.now(),sku,date,qtyReceived:qty,qtyRemaining:qty,unitCost:cost,purchaseLocation:purchaseLocation||null,tcgSku:tcgSku||null});
+  // New purchases ship to Home — assign to Home automatically
+  { let a = locAssignments.find(x=>x.sku===sku);
+    if (!a) { a = {sku, home:0, warehouse:0}; locAssignments.push(a); }
+    a.home = parseFloat(((a.home||0) + qty).toFixed(4));
+    locTransferHist.push({ date: date, sku, qty, from: 'Purchase', to: 'Home' });
+    saveLocations(); }
   upsertSkuMeta(sku, game||null, expansion||null, productType||null, mktPrice>0?mktPrice:null, date, tcgSku||null);
   save();
   document.getElementById('buy-sku').value='';
@@ -1841,10 +1814,50 @@ function renderInventory(){
 }
 
 // ── Cost vs Market table ──
+// CAGR helper: cost-weighted holding period across remaining lots
+function holdingMetrics(skuLots, cost, mktVal) {
+  const now = new Date();
+  const w = skuLots.reduce((s,l)=>s+l.qtyRemaining*l.unitCost,0);
+  const wDays = w > 0
+    ? skuLots.reduce((s,l)=>s+(l.qtyRemaining*l.unitCost)*Math.max(0,(now-new Date(l.date))/86400000),0)/w
+    : skuLots.reduce((s,l)=>s+Math.max(0,(now-new Date(l.date))/86400000),0)/Math.max(1,skuLots.length);
+  let cagr = null;
+  if (mktVal != null && cost > 0 && mktVal > 0 && wDays >= 30) {
+    cagr = (Math.pow(mktVal/cost, 365/wDays) - 1) * 100;
+  }
+  return { avgDays: Math.round(wDays), cagr };
+}
+function getTargetCagr() {
+  try { const v = parseFloat(localStorage.getItem('tcg_target_cagr_v2')); return isNaN(v) ? 15 : v; } catch(e) { return 10; }
+}
+function setTargetCagr(v) {
+  try { localStorage.setItem('tcg_target_cagr_v2', String(parseFloat(v)||0)); } catch(e) {}
+  renderSummary(); renderCostVsMarket();
+}
+function cagrCell(c) {
+  if (c == null) return '<td style="color:var(--muted)" title="Needs a market price and at least 30 days held">—</td>';
+  const t = getTargetCagr();
+  const col = c >= t ? 'var(--sale)' : c >= 0 ? 'var(--accent)' : 'var(--accent3)';
+  return `<td style="color:${col};font-weight:600" title="Target ${t}%">${c.toFixed(1)}%</td>`;
+}
+
 function renderCostVsMarket() {
   const tbody = document.getElementById('inv-cvm-body');
   if (!tbody) return;
   const filterVal = document.getElementById('inv-cvm-filter')?.value || 'all';
+  // Populate game / product type dropdowns (preserving selection)
+  const gameSel = document.getElementById('inv-cvm-game'), typeSel = document.getElementById('inv-cvm-type');
+  const onHandMeta = [...new Set(lots.filter(l=>l.qtyRemaining>0).map(l=>l.sku))].map(k=>skuMeta.find(m=>m.sku===k));
+  const fillSel = (el, vals, allLabel) => {
+    if (!el) return '';
+    const cur = el.value;
+    const list = [...new Set(vals.filter(Boolean))].sort();
+    el.innerHTML = `<option value="">${allLabel}</option>` + list.map(v=>`<option value="${String(v).replace(/"/g,'&quot;')}">${v}</option>`).join('') + (vals.some(v=>!v)?'<option value="__none">(untagged)</option>':'');
+    el.value = [...el.options].some(o=>o.value===cur) ? cur : '';
+    return el.value;
+  };
+  const gameVal = fillSel(gameSel, onHandMeta.map(m=>m?.game), 'All Games');
+  const typeVal = fillSel(typeSel, onHandMeta.map(m=>m?.productType), 'All Product Types');
   const today = new Date();
   const fmtQty = q => Number.isInteger(q) ? q : parseFloat(q).toFixed(2);
   const allOnHandSkus = [...new Set(lots.map(l=>l.sku))].filter(sku =>
@@ -1863,8 +1876,11 @@ function renderCostVsMarket() {
     const mktVal = mktPrice > 0 ? oh * mktPrice : null;
     const pl = mktVal !== null ? mktVal - cost : null;
     const returnPct = pl !== null && cost > 0 ? ((pl/cost)*100).toFixed(1) : null;
-    return { sku, game, oh, avgCost, mktPrice, cost, mktVal, pl, returnPct, days };
+    const cagr = holdingMetrics(skuLots, cost, mktVal).cagr;
+    return { sku, game, oh, avgCost, mktPrice, cost, mktVal, pl, returnPct, days, cagr, ptype: meta?.productType || '' };
   });
+  if (gameVal) rows = rows.filter(r => gameVal === '__none' ? r.game === '—' : r.game === gameVal);
+  if (typeVal) rows = rows.filter(r => typeVal === '__none' ? !r.ptype : r.ptype === typeVal);
   if (filterVal === 'priced') rows = rows.filter(r => r.mktVal !== null);
   if (filterVal === 'gain')   rows = rows.filter(r => r.pl !== null && r.pl >= 0);
   if (filterVal === 'loss')   rows = rows.filter(r => r.pl !== null && r.pl < 0);
@@ -1891,18 +1907,26 @@ function renderCostVsMarket() {
       <td style="color:${r.mktVal!==null?'var(--sale)':'var(--muted)'}">${r.mktVal!==null?fmt$(r.mktVal):'—'}</td>
       <td style="color:${plColor};font-weight:600">${r.pl!==null?fmt$(r.pl):'—'}</td>
       <td style="color:${retColor}">${r.returnPct!==null?r.returnPct+'%':'—'}</td>
+      ${cagrCell(r.cagr)}
       <td style="color:${dayColor}">${r.days}d</td>
     </tr>`;
-  }).join('') : '<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:20px">No sealed inventory on hand.</td></tr>';
+  }).join('') : '<tr><td colspan="11" style="text-align:center;color:var(--muted);padding:20px">No sealed inventory matches these filters.</td></tr>';
 }
 
 function exportCostVsMarket() {
+  const gameVal = document.getElementById('inv-cvm-game')?.value || '';
+  const typeVal = document.getElementById('inv-cvm-type')?.value || '';
   const today = new Date();
   const fmtQty = q => Number.isInteger(q) ? q : parseFloat(q).toFixed(2);
   const allOnHandSkus = [...new Set(lots.map(l=>l.sku))].filter(sku =>
     lots.filter(l=>l.sku===sku).reduce((s,l)=>s+l.qtyRemaining,0) > 0
   );
-  const rows = allOnHandSkus.map(sku => {
+  const rows = allOnHandSkus.filter(sku => {
+    const m = skuMeta.find(x=>x.sku===sku);
+    if (gameVal && (gameVal==='__none' ? !!m?.game : m?.game !== gameVal)) return false;
+    if (typeVal && (typeVal==='__none' ? !!m?.productType : m?.productType !== typeVal)) return false;
+    return true;
+  }).map(sku => {
     const skuLots = lots.filter(l=>l.sku===sku&&l.qtyRemaining>0);
     const oh = skuLots.reduce((s,l)=>s+l.qtyRemaining,0);
     const cost = skuLots.reduce((s,l)=>s+l.qtyRemaining*l.unitCost,0);
@@ -1911,18 +1935,19 @@ function exportCostVsMarket() {
     const days = oldest ? Math.floor((today - new Date(oldest)) / 86400000) : 0;
     const meta = skuMeta.find(m=>m.sku===sku);
     const mktPrice = meta?.marketPrice || 0;
+    const cg = holdingMetrics(skuLots, cost, mktPrice>0?oh*mktPrice:null).cagr;
     const game = meta?.game || '';
     const mktVal = mktPrice > 0 ? oh * mktPrice : '';
     const pl = mktPrice > 0 ? (oh*mktPrice) - cost : '';
     const returnPct = mktPrice > 0 && cost > 0 ? (((oh*mktPrice-cost)/cost)*100).toFixed(1) : '';
-    return [sku, game, fmtQty(oh), avgCost.toFixed(2), mktPrice>0?mktPrice.toFixed(2):'', cost.toFixed(2), mktVal!==''?parseFloat(mktVal).toFixed(2):'', pl!==''?parseFloat(pl).toFixed(2):'', returnPct, days];
+    return [sku, game, fmtQty(oh), avgCost.toFixed(2), mktPrice>0?mktPrice.toFixed(2):'', cost.toFixed(2), mktVal!==''?parseFloat(mktVal).toFixed(2):'', pl!==''?parseFloat(pl).toFixed(2):'', returnPct, cg!=null?cg.toFixed(1):'', days];
   }).sort((a,b) => {
     const pa = a[7]!==''?parseFloat(a[7]):null, pb = b[7]!==''?parseFloat(b[7]):null;
     if (pa!==null&&pb!==null) return pb-pa;
     if (pa!==null) return -1; if (pb!==null) return 1;
-    return parseInt(b[9])-parseInt(a[9]);
+    return parseInt(b[10])-parseInt(a[10]);
   });
-  const headers = ['SKU','Game','On Hand','Avg Cost','Mkt Price','Cost Basis','Market Value','Unrealized P&L','Return %','Days on Hand'];
+  const headers = ['SKU','Game','On Hand','Avg Cost','Mkt Price','Cost Basis','Market Value','Unrealized P&L','Return %','CAGR %','Days on Hand'];
   const escape = v => `"${String(v).replace(/"/g,'""')}"`;
   const csv = [headers.map(escape).join(','), ...rows.map(r=>r.map(escape).join(','))].join('\n');
   const blob = new Blob([csv], {type:'text/csv'});
@@ -2215,6 +2240,14 @@ function deleteLot(safeId, id) {
   const msg = `Delete this receipt?\n\n${lot.sku}\nDate: ${fmtDate(lot.date)}\nQty Received: ${fmtQty(lot.qtyReceived)}\nQty Remaining: ${fmtQty(lot.qtyRemaining)}\nUnit Cost: ${fmt$(lot.unitCost)}\nTotal Cost: ${fmt$(lot.qtyReceived*lot.unitCost)}${consumed>0?`\n\n⚠ ${fmtQty(consumed)} unit(s) from this lot were already consumed by sales or breaks. Those COGS figures will not be recalculated.`:''}\n\nOnly delete if this was entered in error.`;
   if (!confirm(msg)) return;
   lots = lots.filter(l => String(l.id) !== String(id));
+  // Remove the deleted receipt's remaining units from location assignments (Home first, then Warehouse)
+  { const a = locAssignments.find(x=>x.sku===lot.sku);
+    if (a) {
+      let rem = lot.qtyRemaining;
+      const fromHome = Math.min(a.home||0, rem); a.home = parseFloat(((a.home||0) - fromHome).toFixed(4)); rem -= fromHome;
+      const fromWh = Math.min(a.warehouse||0, rem); a.warehouse = parseFloat(((a.warehouse||0) - fromWh).toFixed(4));
+      saveLocations();
+    } }
   save();
   populateInvDropdowns();
   renderInventory();
@@ -2553,7 +2586,6 @@ function compactSingles(arr) {
     if (s.condition && s.condition !== 'NM') out.c = s.condition;
     if (s.marketPrice)    out.m = s.marketPrice;
     if (s.tcgListedPrice) out.l = s.tcgListedPrice;
-    if (s.priceHistory?.length) out.h = s.priceHistory.map(p=>({d:p.date||p.d,p:p.price||p.p,q:p.qty||p.q,v:p.totalValue||p.v}));
     return out;
   });
 }
@@ -2573,13 +2605,7 @@ function expandSingles(arr) {
       marketPrice:    isCompact ? (s.m||0) : (s.marketPrice||0),
       tcgListedPrice: isCompact ? (s.l||0) : (s.tcgListedPrice||0),
       lastUpdated:    isCompact ? (s.u||'') : (s.lastUpdated||''),
-      // Handle both old verbose priceHistory and new compact format
-      priceHistory: ((isCompact ? s.h : s.priceHistory) || []).map(p => ({
-        date:       p.date || p.d || '',
-        price:      p.price != null ? p.price : (p.p||0),
-        qty:        p.qty  != null ? p.qty   : (p.q||0),
-        totalValue: p.totalValue != null ? p.totalValue : (p.v||0),
-      })),
+      priceHistory: [], // price history tracking removed
     };
   });
 }
@@ -2587,15 +2613,7 @@ const SNAP_LIMIT      = 52;  // max price snapshots kept per card (1 year of wee
 const ZEROED_TTL_DAYS = 90;  // days before a zero-qty card is purged from storage
 
 // Cap each card's priceHistory to the most recent SNAP_LIMIT snapshots
-function pruneSnapshots() {
-  let changed = false;
-  singles = singles.map(s => {
-    if (!s.priceHistory || s.priceHistory.length <= SNAP_LIMIT) return s;
-    changed = true;
-    return { ...s, priceHistory: s.priceHistory.slice(-SNAP_LIMIT) };
-  });
-  if (changed) save();
-}
+function pruneSnapshots() {}
 
 // Remove ALL zero-qty cards immediately — they are redundant with full-replace imports
 function purgeZeroedCards() {
@@ -2623,7 +2641,7 @@ function updateStorageGauge() {
     if (label) {
       label.textContent = `${usedKB < 1024 ? usedKB+'KB' : usedMB+'MB'} / 5MB`;
       label.style.color = pct >= 80 ? 'var(--accent3)' : pct >= 60 ? 'var(--accent)' : 'var(--muted)';
-      label.title = `${pct}% of localStorage used · ${singles.length} singles · ${singles.reduce((s,x)=>s+(x.priceHistory?.length||0),0)} price snapshots`;
+      label.title = `${pct}% of localStorage used · ${singles.length} singles`;
     }
     // Warn if getting tight
     if (pct >= 80) {
@@ -2656,21 +2674,6 @@ function confirmImport() {
     const id = existing ? existing.id : Date.now() + Math.random();
     if (existing) seenIds.add(existing.id);
 
-    // Preserve existing price history
-    let priceHistory = existing?.priceHistory ? [...existing.priceHistory] : [];
-    if (r.marketPrice > 0) {
-      const lastSnap = priceHistory[priceHistory.length - 1];
-      const priceChanged = !lastSnap || lastSnap.price !== r.marketPrice;
-      if (priceChanged) {
-        const snapIdx = priceHistory.findIndex(p => p.date === now);
-        const snap = { date:now, price:r.marketPrice, qty:r.qtyListed, totalValue:r.marketPrice * r.qtyListed };
-        if (snapIdx >= 0) priceHistory[snapIdx] = snap;
-        else priceHistory.push(snap);
-      } else if (lastSnap && lastSnap.date === now) {
-        priceHistory[priceHistory.length - 1] = { ...lastSnap, qty:r.qtyListed, totalValue:r.marketPrice * r.qtyListed };
-      }
-    }
-
     return {
       id,
       name:           r.name,
@@ -2683,7 +2686,7 @@ function confirmImport() {
       marketPrice:    r.marketPrice    || existing?.marketPrice    || 0,
       tcgListedPrice: r.tcgListedPrice || existing?.tcgListedPrice || 0,
       lastUpdated:    now,
-      priceHistory,
+      priceHistory:   [],
     };
   });
 
@@ -2722,7 +2725,7 @@ function confirmImport() {
     save(); updateStorageGauge(); sbSyncAfterImport(); resetImport();
     renderSingles(); renderSinglesKPIs(); renderImportHistory(); renderSinglesCharts(); renderSnapUI(); updateHeader();
     const purgedNote = purged > 0 ? ` · ${purged} removed (not in export)` : '';
-    alert(`✓ Import complete: ${added} new · ${updated} updated · ${singles.reduce((s,x)=>s+(x.priceHistory?.length||0),0)} snapshots stored${purgedNote}.`);
+    alert(`✓ Import complete: ${added} new · ${updated} updated · ${singles.length} cards loaded${purgedNote}.`);
   }
 }
 
@@ -4927,11 +4930,7 @@ function renderSnapLog() {
 }
 
 // Master render for all snapshot UI
-function renderSnapUI() {
-  populateSnapCardSel();
-  renderSnapChart();
-  renderSnapLog();
-}
+function renderSnapUI() { /* singles price history removed */ }
 
 // ══════════════════════════════════════════════════════════════
 // EXECUTIVE SUMMARY
@@ -5129,6 +5128,7 @@ function renderSummary() {
     : '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:16px">No sealed inventory on hand.</td></tr>';
 
   // ── Cost vs Market comparison table ──
+  const tcEl = document.getElementById('sum-target-cagr'); if (tcEl && document.activeElement !== tcEl) tcEl.value = getTargetCagr();
   const costMktRows = onHandSkus.map(sku => {
     const skuLots = lots.filter(l=>l.sku===sku&&l.qtyRemaining>0);
     const oh = skuLots.reduce((s,l)=>s+l.qtyRemaining,0);
@@ -5143,8 +5143,16 @@ function renderSummary() {
     const mktVal = oh * mktPrice;
     const pl = mktVal - cost;
     const returnPct = cost > 0 ? ((pl/cost)*100).toFixed(1) : '0.0';
-    return { sku, game, oh, avgCost, mktPrice, cost, mktVal, pl, returnPct, days };
+    const cagr = holdingMetrics(skuLots, cost, mktVal).cagr;
+    return { sku, game, oh, avgCost, mktPrice, cost, mktVal, pl, returnPct, days, cagr };
   }).filter(Boolean).sort((a,b) => {
+    const sm = document.getElementById('sum-cvm-sort')?.value || 'return';
+    if (sm !== 'return') {
+      if (a.cagr == null && b.cagr == null) return b.days - a.days;
+      if (a.cagr == null) return 1;
+      if (b.cagr == null) return -1;
+      return sm === 'cagr' ? a.cagr - b.cagr : b.cagr - a.cagr;
+    }
     if (a.returnPct !== null && b.returnPct !== null) return parseFloat(b.returnPct) - parseFloat(a.returnPct);
     if (a.returnPct !== null) return -1;
     if (b.returnPct !== null) return 1;
@@ -5166,10 +5174,11 @@ function renderSummary() {
           <td style="color:var(--sale)">${fmt$(r.mktVal)}</td>
           <td style="color:${plColor};font-weight:600">${fmt$(r.pl)}</td>
           <td style="color:${retColor}">${r.returnPct}%</td>
+          ${cagrCell(r.cagr)}
           <td style="color:${r.days>=90?'var(--accent)':r.days>=180?'var(--accent3)':'var(--muted)'}">${r.days}d</td>
         </tr>`;
       }).join('')
-    : '<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:16px">No SKUs with market prices entered. Add market prices in the Sealed Inventory → SKU Tagger.</td></tr>';
+    : '<tr><td colspan="11" style="text-align:center;color:var(--muted);padding:16px">No SKUs with market prices entered. Add market prices in the Sealed Inventory → SKU Tagger.</td></tr>';
 
   // ── Monthly trend chart ──
   const monthMap = {};
@@ -5595,7 +5604,6 @@ async function sbPushAll() {
 
     // Delete all existing rows — use created_at filter to match all rows
     await sbFetch('singles?created_at=gte.2000-01-01', { method:'DELETE' });
-    await sbFetch('price_history?id=gte.0', { method:'DELETE' });
 
     sbStatusMsg(`Pushing ${dedupedSingles.length} cards in batches…`, 'var(--muted)');
 
@@ -5617,21 +5625,8 @@ async function sbPushAll() {
       sbStatusMsg(`Pushing cards… ${Math.min(i+BATCH, dedupedSingles.length)} / ${dedupedSingles.length}`, 'var(--muted)');
     }
 
-    // Collect and insert price history
-    const allSnaps = [];
-    dedupedSingles.forEach(s => {
-      (s.priceHistory || []).forEach(p => {
-        allSnaps.push({ single_id:String(s.id), snap_date:p.date, price:p.price, qty:p.qty, total_value:p.totalValue });
-      });
-    });
-
-    for (let i = 0; i < allSnaps.length; i += BATCH) {
-      await sbFetch('price_history', { method:'POST', body:JSON.stringify(allSnaps.slice(i, i+BATCH)) });
-      sbStatusMsg(`Pushing price history… ${Math.min(i+BATCH, allSnaps.length)} / ${allSnaps.length}`, 'var(--muted)');
-    }
-
     setSyncStatus('ok', 'Synced ' + fmtDate(todayIso()));
-    sbStatusMsg(`✓ Push complete — ${dedupedSingles.length} cards and ${allSnaps.length} snapshots synced.`, '#3ecf8e');
+    sbStatusMsg(`✓ Push complete — ${dedupedSingles.length} cards synced.`, '#3ecf8e');
 
     // Clear singles from localStorage — they now live in Supabase
     try { localStorage.removeItem('tcg_singles'); } catch(e) {}
@@ -5666,31 +5661,6 @@ async function sbPullAll() {
 
     sbStatusMsg(`Loaded ${allRows.length} cards — pulling price history…`, 'var(--muted)');
 
-    // Pull price history with same robust pagination
-    let allHist = [];
-    offset = 0;
-    while (true) {
-      const rows = await sbFetch(
-        `price_history?select=*&limit=${PAGE}&offset=${offset}`
-      );
-      if (!rows || rows.length === 0) break;
-      allHist = allHist.concat(rows);
-      if (rows.length < PAGE) break;
-      offset += PAGE;
-    }
-
-    // Group history by single_id
-    const histById = {};
-    allHist.forEach(h => {
-      if (!histById[h.single_id]) histById[h.single_id] = [];
-      histById[h.single_id].push({
-        date:       h.snap_date,
-        price:      parseFloat(h.price),
-        qty:        h.qty,
-        totalValue: parseFloat(h.total_value)
-      });
-    });
-
     // Reconstruct singles array
     singles = allRows.map(r => ({
       id:             r.id,
@@ -5703,14 +5673,14 @@ async function sbPullAll() {
       marketPrice:    parseFloat(r.market_price) || 0,
       tcgListedPrice: parseFloat(r.listed_price) || 0,
       lastUpdated:    r.last_updated || '',
-      priceHistory:   (histById[r.id] || []).sort((a,b) => a.date.localeCompare(b.date)),
+      priceHistory:   [],
     }));
 
     // Save compact to localStorage as fallback cache
     try { localStorage.setItem('tcg_singles', JSON.stringify(compactSingles(singles))); } catch(e) {}
 
     setSyncStatus('ok', 'Pulled ' + fmtDate(todayIso()));
-    sbStatusMsg(`✓ Pulled ${singles.length} cards and ${allHist.length} snapshots from Supabase.`, '#3ecf8e');
+    sbStatusMsg(`✓ Pulled ${singles.length} cards from Supabase.`, '#3ecf8e');
 
     renderSingles(); renderSinglesKPIs(); renderSinglesCharts(); renderSnapUI(); updateHeader(); updateStorageGauge();
 
@@ -5764,21 +5734,6 @@ async function sbSyncAfterImport() {
     // Delete rows no longer in inventory
     const activeIds = cleanSingles.map(s => `"${String(s.id)}"`).join(',');
     if (activeIds) await sbFetch(`singles?id=not.in.(${activeIds})`, { method:'DELETE' });
-
-    // Upsert new price snapshots
-    const newSnaps = [];
-    cleanSingles.forEach(s => {
-      (s.priceHistory||[]).forEach(p => {
-        newSnaps.push({ single_id:String(s.id), snap_date:p.date, price:p.price, qty:p.qty, total_value:p.totalValue });
-      });
-    });
-    for (let i = 0; i < newSnaps.length; i += BATCH) {
-      await sbFetch('price_history', {
-        method:'POST',
-        headers:{'Prefer':'resolution=merge-duplicates,return=minimal'},
-        body:JSON.stringify(newSnaps.slice(i,i+BATCH))
-      });
-    }
 
     setSyncStatus('ok', 'Synced ' + fmtDate(todayIso()));
     try { localStorage.removeItem('tcg_singles'); } catch(e) {}
