@@ -3812,8 +3812,9 @@ function exportRevLedger() {
 
 // ── REV RENDER ──
 // Sealed COGS for a month (YYYY-MM): sealed sold + sealed broken (FIFO cost only — no revenue)
+function isTcgPlatform(p) { const v=String(p||'').toLowerCase().replace(/\s/g,''); return !v || v.includes('tcg'); }
 function sealedCogsForMonth(mk) {
-  const sold = sales.filter(r => (r.date||'').slice(0,7) === mk && (r.platform||'TCGPlayer') === 'TCGPlayer').reduce((s,r)=>s+(r.cogs||0),0);
+  const sold = sales.filter(r => (r.date||'').slice(0,7) === mk && isTcgPlatform(r.platform)).reduce((s,r)=>s+(r.cogs||0),0);
   const brk  = breaks.filter(r => (r.date||'').slice(0,7) === mk).reduce((s,r)=>s+(r.cogs||0),0);
   return { sold, brk };
 }
@@ -3874,7 +3875,7 @@ function renderRevKPIs() {
   document.getElementById('rev-net-sub').textContent = `${fmt$(total)} gross − ${fmt$(totalFees)} fees`;
   { let sold=0, brk=0;
     revMonths.forEach(m => { const c = sealedCogsForMonth(m.monthKey); sold += c.sold; brk += c.brk; });
-    const allSold = sales.filter(r=>(r.platform||'TCGPlayer')==='TCGPlayer').reduce((s,r)=>s+(r.cogs||0),0), allBrk = breaks.reduce((s,r)=>s+(r.cogs||0),0);
+    const allSold = sales.filter(r=>isTcgPlatform(r.platform)).reduce((s,r)=>s+(r.cogs||0),0), allBrk = breaks.reduce((s,r)=>s+(r.cogs||0),0);
     const outside = (allSold+allBrk) - (sold+brk);
     const prof = totalNet - sold - brk;
     const set = (id,v)=>{ const e=document.getElementById(id); if(e) e.textContent=v; };
