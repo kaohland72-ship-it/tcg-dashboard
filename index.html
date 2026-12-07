@@ -3918,9 +3918,10 @@ function renderRevChart() {
   const pad = { t:30, r:20, b:50, l:72 };
   const cw = W - pad.l - pad.r;
   const ch = H - pad.t - pad.b;
-  const maxVal = Math.max(...sorted.map(m => m.grossSales||m.revenue||0), 1);
+  const cogsOf = m => { const c = sealedCogsForMonth(m.monthKey); return c.sold + c.brk; };
+  const maxVal = Math.max(...sorted.map(m => Math.max(m.grossSales||m.revenue||0, cogsOf(m))), 1);
   const avgGross = revMonths.reduce((s,m) => s+(m.grossSales||m.revenue||0), 0) / revMonths.length;
-  const barW = (cw / sorted.length) * 0.65;
+  const barW = (cw / sorted.length) * 0.34; // two narrow bars per month
   const barGap = cw / sorted.length;
 
   ctx.clearRect(0, 0, W, H);
@@ -3936,7 +3937,7 @@ function renderRevChart() {
 
   // Stacked bars
   sorted.forEach((m, i) => {
-    const x = pad.l + i*barGap + (barGap-barW)/2;
+    const x = pad.l + i*barGap + barGap/2 - barW - 1;
     const product  = m.productAmount  || 0;
     const shipping = m.shippingAmount || 0;
     const gross    = m.grossSales || m.revenue || 0;
@@ -3955,6 +3956,11 @@ function renderRevChart() {
       ctx.fillStyle = 'rgba(107,114,128,0.4)';
       ctx.fillRect(x, pad.t+ch-prodH-shipH-restH, barW, restH);
     }
+    // COGS bar — red, beside revenue
+    const cg = cogsOf(m);
+    const cgH = (cg/maxVal)*ch;
+    ctx.fillStyle = 'rgba(248,113,113,0.9)';
+    ctx.fillRect(x + barW + 2, pad.t+ch-cgH, barW, cgH);
     // Month labels
     const lbl = fmtMonthKey(m.monthKey);
     ctx.fillStyle='#6b7280'; ctx.font='9px sans-serif'; ctx.textAlign='center';
@@ -3975,6 +3981,7 @@ function renderRevChart() {
   const items = [
     {color:'rgba(52,211,153,0.85)', label:'Product'},
     {color:'rgba(167,139,250,0.85)',label:'Shipping'},
+    {color:'rgba(248,113,113,0.9)',label:'Sealed COGS'},
     {color:'rgba(232,197,71,0.9)', label:`${revMonths.length}-Month Avg`, dashed:true},
   ];
   let lx = pad.l;
@@ -3992,7 +3999,7 @@ function renderRevChart() {
   });
 
   const titleEl = document.querySelector('.bar-chart-title');
-  if (titleEl) titleEl.textContent = `Monthly Gross Sales — ${sorted.length} month${sorted.length!==1?'s':''} shown`;
+  if (titleEl) titleEl.textContent = `Monthly Gross Sales vs Sealed COGS — ${sorted.length} month${sorted.length!==1?'s':''} shown`;
 }
 
 function renderRevImportHist() {
