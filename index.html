@@ -989,6 +989,7 @@ tr:hover td{background:rgba(255,255,255,.018)}
         <div class="chart-box full">
           <div class="chart-title">Portfolio Market Value — History</div>
           <div class="chart-subtitle">Total market value of on-hand inventory over time based on recorded price snapshots</div>
+          <div style="margin-bottom:8px"><select id="mvt-game-sel" onchange="renderChartMVT()" style="max-width:180px;padding:4px 9px;font-size:10.5px"><option value="">All Games</option></select></div>
           <div class="chart-tabs">
             <button class="chart-tab active" onclick="setMvtWindow(30,this)">1M</button>
             <button class="chart-tab" onclick="setMvtWindow(90,this)">3M</button>
@@ -1002,6 +1003,10 @@ tr:hover td{background:rgba(255,255,255,.018)}
         <div class="chart-box full">
           <div class="chart-title">Cost vs Market Value — Per SKU</div>
           <div class="chart-subtitle">Cost basis (red) vs current market value (green) for each SKU with on-hand units</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+            <select id="profit-game-sel" onchange="renderChartProfit()" style="max-width:170px;padding:4px 9px;font-size:10.5px"><option value="">All Games</option></select>
+            <select id="profit-type-sel" onchange="renderChartProfit()" style="max-width:190px;padding:4px 9px;font-size:10.5px"><option value="">All Product Types</option></select>
+          </div>
           <div class="hbar-wrap" id="chart-profit" style="gap:10px"></div>
         </div>
 
@@ -4501,9 +4506,18 @@ function renderHBarChart(containerId, groups, mode, color){
 }
 
 // ── CHART 4: Market Value Over Time ──
+function fillChartSel(id, vals, allLabel){
+  const el=document.getElementById(id); if(!el) return '';
+  const cur=el.value;
+  const list=[...new Set(vals.filter(Boolean))].sort();
+  el.innerHTML=`<option value="">${allLabel}</option>`+list.map(v=>`<option value="${String(v).replace(/"/g,'&quot;')}">${v}</option>`).join('');
+  el.value=list.includes(cur)?cur:'';
+  return el.value;
+}
 function renderChartMVT(){
   const wrap=document.getElementById('chart-mvt-wrap');
-  const metaPool = invGameFilter ? skuMeta.filter(m=>m.game===invGameFilter) : skuMeta;
+  const mvtGame=fillChartSel('mvt-game-sel', skuMeta.map(m=>m.game), 'All Games') || invGameFilter;
+  const metaPool = mvtGame ? skuMeta.filter(m=>m.game===mvtGame) : skuMeta;
   const allDates=new Set();
   metaPool.forEach(m=>m.priceHistory.forEach(p=>allDates.add(p.date)));
   if(allDates.size===0){
@@ -4565,7 +4579,13 @@ function renderChartMVT(){
 function renderChartProfit(){
   const container=document.getElementById('chart-profit');
   const fl=filteredLots();
-  const allSkus=[...new Set(fl.map(l=>l.sku))].sort();
+  const onHandMeta=[...new Set(fl.filter(l=>l.qtyRemaining>0).map(l=>l.sku))].map(k=>getSkuMeta(k));
+  const pGame=fillChartSel('profit-game-sel', onHandMeta.map(m=>m?.game), 'All Games');
+  const pType=fillChartSel('profit-type-sel', onHandMeta.map(m=>m?.productType), 'All Product Types');
+  const allSkus=[...new Set(fl.map(l=>l.sku))].filter(sku=>{
+    const m=getSkuMeta(sku);
+    return (!pGame||m?.game===pGame)&&(!pType||m?.productType===pType);
+  }).sort();
   const data=allSkus.map(sku=>{
     const oh=fl.filter(l=>l.sku===sku).reduce((s,l)=>s+l.qtyRemaining,0);
     if(oh===0) return null;
