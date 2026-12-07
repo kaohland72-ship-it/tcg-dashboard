@@ -81,6 +81,7 @@ select option{background:var(--surface2)}
 .fr{display:grid;gap:9px;align-items:end;margin-bottom:14px}
 .c4{grid-template-columns:1fr 1fr 1fr auto}
 .c5{grid-template-columns:2fr 1fr 1fr 1fr auto}
+.c6{grid-template-columns:2fr 1fr 1fr 1fr 1fr auto}
 
 /* ── TABLE ── */
 .tw{border:1px solid var(--border);border-radius:9px;overflow:hidden}
@@ -419,7 +420,7 @@ tr:hover td{background:rgba(255,255,255,.018)}
 
 @media(max-width:960px){
   .panel-layout{grid-template-columns:1fr}
-  .c4,.c5{grid-template-columns:1fr 1fr}
+  .c4,.c5,.c6{grid-template-columns:1fr 1fr}
   .c4g,.c5g{grid-template-columns:repeat(2,1fr)}
 }
 
@@ -454,7 +455,7 @@ tr:hover td{background:rgba(255,255,255,.018)}
   .card .val{font-size:16px}
 
   /* Forms — stack all columns */
-  .fr,.fr.c5,.fr.c4{grid-template-columns:1fr;gap:8px}
+  .fr,.fr.c5,.fr.c4,.fr.c6{grid-template-columns:1fr;gap:8px}
   .inv-form-box{padding:12px}
   .form-tabs{flex-wrap:wrap;gap:4px}
   .form-tab{font-size:10px;padding:6px 10px;flex:1;text-align:center;min-width:80px}
@@ -850,11 +851,12 @@ tr:hover td{background:rgba(255,255,255,.018)}
         <div class="hint">Game, Expansion, and Product Type power the analysis charts. TCGPlayer SKU is reserved for future automated market price tracking.</div>
       </div>
       <div class="isf" id="inv-sell-form">
-        <div class="fr c5">
+        <div class="fr c6">
           <div class="fg"><label>Sealed SKU</label><select id="sell-sku"><option value="">— Select —</option></select></div>
           <div class="fg"><label>Qty Sold</label><input type="number" id="sell-qty" value="1" min="0.01" step="any" oninput="updateSellPreview()"/></div>
           <div class="fg"><label>Sale Price / Unit ($)</label><input type="number" id="sell-price" placeholder="0.00" step="0.01"/></div>
           <div class="fg"><label>Date</label><input type="date" id="sell-date"/></div>
+          <div class="fg"><label>Platform</label><select id="sell-platform"><option value="TCGPlayer">TCGPlayer</option><option value="eBay">eBay</option><option value="Other">Other</option></select></div>
           <button class="btn btn-sale" onclick="openSaleModal()">Record Sale</button>
         </div>
         <div id="sell-preview" class="hint">Select a SKU and qty to preview estimated COGS.</div>
@@ -1041,7 +1043,7 @@ tr:hover td{background:rgba(255,255,255,.018)}
 
     <div class="sh"><span class="st">Sales Ledger</span><span id="ledger-count" style="font-size:10.5px;color:var(--muted)"></span><select id="sales-sku-filter" onchange="renderSalesLedger()" style="max-width:200px;padding:4px 9px;font-size:10.5px"><option value="">All SKUs</option></select><input type="date" id="sales-date-from" onchange="renderSalesLedger()" style="padding:3px 7px;font-size:10.5px" title="From date"/><input type="date" id="sales-date-to" onchange="renderSalesLedger()" style="padding:3px 7px;font-size:10.5px" title="To date"/><button class="btn btn-sm btn-outline" onclick="exportLedger('sales')" style="margin-left:4px">⬇ Export CSV</button></div>
     <div class="tw sc" style="max-height:280px;margin-bottom:20px">
-      <table><thead><tr><th>Date</th><th>SKU</th><th>Qty</th><th>Sale/Unit</th><th>Gross Revenue</th><th>TCG Fees</th><th>Net Proceeds</th><th>COGS (FIFO)</th><th>Net Profit</th><th>Margin</th><th></th></tr></thead>
+      <table><thead><tr><th>Date</th><th>SKU</th><th>Qty</th><th>Sale/Unit</th><th>Gross Revenue</th><th>TCG Fees</th><th>Net Proceeds</th><th>COGS (FIFO)</th><th>Net Profit</th><th>Margin</th><th>Platform</th><th></th></tr></thead>
       <tbody id="sales-ledger-body"></tbody></table>
     </div>
 
@@ -1303,6 +1305,14 @@ tr:hover td{background:rgba(255,255,255,.018)}
       <div class="card"><div class="lbl">Last Import</div><div class="val" id="rev-last-import" style="font-size:13px">—</div><div class="sub" id="rev-last-sub">no imports yet</div></div>
     </div>
 
+    <div class="cards c4g" style="margin-bottom:8px">
+      <div class="card"><div class="lbl">Sealed Sold COGS</div><div class="val" id="rev-cogs-sold" style="color:var(--accent3)">$0.00</div><div class="sub">cost of sealed sold (FIFO)</div></div>
+      <div class="card"><div class="lbl">Sealed Break COGS</div><div class="val" id="rev-cogs-break" style="color:var(--accent3)">$0.00</div><div class="sub">cost of sealed opened into singles</div></div>
+      <div class="card"><div class="lbl">Total Sealed COGS</div><div class="val" id="rev-cogs-total" style="color:var(--accent3)">$0.00</div><div class="sub" id="rev-cogs-sub">for imported months</div></div>
+      <div class="card hl"><div class="lbl">Profit After Sealed COGS</div><div class="val" id="rev-profit" style="color:var(--sale)">$0.00</div><div class="sub" id="rev-profit-sub">net sales − sealed COGS</div></div>
+    </div>
+    <div id="rev-cogs-note" style="font-size:10px;color:var(--muted);margin-bottom:22px;line-height:1.5">TCGPlayer revenue already includes your sealed sales, so only the FIFO cost of sealed sold on TCGPlayer and sealed broken is deducted (sales on other platforms are excluded) — sealed sales revenue is not added again. Singles bought outside of breaks are not costed here.</div>
+
     <!-- Import section -->
     <div class="sh" style="margin-bottom:12px">
       <span class="st">Import Monthly Revenue</span>
@@ -1344,7 +1354,7 @@ tr:hover td{background:rgba(255,255,255,.018)}
       </div>
     </div>
     <div class="tw sc" style="max-height:400px;margin-top:10px">
-      <table><thead><tr><th>Month</th><th>Gross Sales</th><th>Product</th><th>Shipping</th><th>Orders</th><th>Avg Order</th><th>Total Fees</th><th>Net Sales</th><th></th></tr></thead>
+      <table><thead><tr><th>Month</th><th>Gross Sales</th><th>Product</th><th>Shipping</th><th>Orders</th><th>Avg Order</th><th>Total Fees</th><th>Net Sales</th><th>Sealed Sold COGS</th><th>Break COGS</th><th>Profit</th><th></th></tr></thead>
       <tbody id="rev-ledger-body"></tbody></table>
     </div>
   </div>
@@ -1643,12 +1653,13 @@ function openSaleModal(){
   const warning = checkHomeStock(sku, qty);
   if (warning && !confirm(warning)) return;
   const revenue=qty*price;
-  const fees=parseFloat((revenue*TCG_FEE_RATE).toFixed(2));
+  const platform=document.getElementById('sell-platform')?.value||'TCGPlayer';
+  const fees=platform==='TCGPlayer'?parseFloat((revenue*TCG_FEE_RATE).toFixed(2)):0;
   const netProceeds=parseFloat((revenue-fees).toFixed(2));
   const netProfit=parseFloat((netProceeds-cogs).toFixed(2));
   const netMargin=netProceeds>0?((netProfit/netProceeds)*100).toFixed(1):'0.0';
-  pendingSale={sku,qty,price,date,cogs,revenue,fees,netProceeds,netProfit,breakdown};
-  document.getElementById('m-sale-sub').textContent=`${qty}× "${sku}" @ ${fmt$(price)}/unit on ${fmtDate(date)}`;
+  pendingSale={sku,qty,price,date,cogs,revenue,fees,netProceeds,netProfit,breakdown,platform};
+  document.getElementById('m-sale-sub').textContent=`${qty}× "${sku}" @ ${fmt$(price)}/unit on ${fmtDate(date)} · ${platform}${platform!=='TCGPlayer'?' (no TCGPlayer fee applied)':''}`;
   document.getElementById('m-sale-fifo').innerHTML=buildFIFOHtml(breakdown);
   document.getElementById('m-sale-rev').value=fmt$(revenue);
   document.getElementById('m-sale-fees').value=fmt$(fees);
@@ -1660,10 +1671,10 @@ function openSaleModal(){
 }
 function confirmSale(){
   if(!pendingSale) return;
-  const{sku,qty,price,date,cogs,revenue,fees,netProceeds,netProfit,breakdown}=pendingSale;
+  const{sku,qty,price,date,cogs,revenue,fees,netProceeds,netProfit,breakdown,platform}=pendingSale;
   applyFIFO(breakdown);
   deductFromLocation(sku, qty);
-  sales.push({id:Date.now(),date,sku,qty,salePrice:price,revenue,fees:fees||0,netProceeds:netProceeds||revenue,cogs,breakdown});
+  sales.push({id:Date.now(),date,sku,qty,salePrice:price,revenue,fees:fees||0,netProceeds:netProceeds!=null?netProceeds:revenue,cogs,breakdown,platform:platform||'TCGPlayer'});
   save(); closeModal('sale-modal');
   document.getElementById('sell-qty').value='1'; document.getElementById('sell-price').value=''; document.getElementById('sell-date').value=todayIso();
   document.getElementById('sell-preview').textContent='Select a SKU and qty to preview estimated COGS.';
@@ -2045,8 +2056,8 @@ function renderSalesLedger(){
   ).sort((a,b)=>b.date.localeCompare(a.date));
   const countEl=document.getElementById('ledger-count');
   const totalRev=filtered.reduce((s,x)=>s+x.revenue,0);
-  const totalFees=filtered.reduce((s,x)=>s+(x.fees||x.revenue*TCG_FEE_RATE),0);
-  const totalNet=filtered.reduce((s,x)=>s+(x.netProceeds||x.revenue-x.revenue*TCG_FEE_RATE),0);
+  const totalFees=filtered.reduce((s,x)=>s+(x.fees!=null?x.fees:x.revenue*TCG_FEE_RATE),0);
+  const totalNet=filtered.reduce((s,x)=>s+(x.netProceeds!=null?x.netProceeds:x.revenue-x.revenue*TCG_FEE_RATE),0);
   const totalCogs=filtered.reduce((s,x)=>s+x.cogs,0);
   const totalProfit=totalNet-totalCogs;
   if(countEl) countEl.textContent=`${filtered.length} sale${filtered.length!==1?'s':''}${f||from||to?' — filtered':''} · Net: ${fmt$(totalNet)} · COGS: ${fmt$(totalCogs)} · Profit: ${fmt$(totalProfit)}`;
@@ -2067,10 +2078,23 @@ function renderSalesLedger(){
       <td class="gn">${fmt$(s.cogs)}</td>
       <td class="${profit>=0?'gp':'gn'}">${fmt$(profit)}</td>
       <td style="color:var(--muted)">${margin}%</td>
+      <td><select onchange="setSalePlatform('${s.id}',this.value)" style="padding:2px 5px;font-size:10.5px">${['TCGPlayer','eBay','Other'].map(pl=>`<option${(s.platform||'TCGPlayer')===pl?' selected':''}>${pl}</option>`).join('')}</select></td>
       <td><button class="btn btn-sm btn-danger" onclick="deleteSale(${s.id})">✕</button></td>
     </tr>`;
-  }).join(''):'<tr><td colspan="11" style="text-align:center;color:var(--muted);padding:22px">No sales.</td></tr>';
+  }).join(''):'<tr><td colspan="12" style="text-align:center;color:var(--muted);padding:22px">No sales.</td></tr>';
 }
+function setSalePlatform(id, platform) {
+  const sale = sales.find(x => String(x.id) === String(id));
+  if (!sale) return;
+  sale.platform = platform;
+  // TCGPlayer fee applies only to TCGPlayer sales
+  sale.fees = platform === 'TCGPlayer' ? parseFloat((sale.revenue*TCG_FEE_RATE).toFixed(2)) : 0;
+  sale.netProceeds = parseFloat((sale.revenue - sale.fees).toFixed(2));
+  save(); renderSalesLedger(); updateHeader();
+  if (typeof renderRevenue === 'function') { renderRevenue(); renderRevKPIs(); }
+  sbPushSealed();
+}
+
 function deleteSale(id) {
   const sale = sales.find(s => String(s.id) === String(id));
   if (!sale) return;
@@ -2172,13 +2196,13 @@ function exportLedger(type) {
   } else if (type === 'sales') {
     const data = sales.filter(s=>(!sku||s.sku===sku)&&(!from||s.date>=from)&&(!to||s.date<=to))
       .sort((a,b)=>b.date.localeCompare(a.date));
-    headers = ['Date','SKU','Qty','Sale Price/Unit','Gross Revenue','TCG Fees (13.25%)','Net Proceeds','COGS','Net Profit','Net Margin %'];
+    headers = ['Date','SKU','Qty','Sale Price/Unit','Gross Revenue','TCG Fees (13.25%)','Net Proceeds','COGS','Net Profit','Net Margin %','Platform'];
     rows = data.map(s => {
       const fees = s.fees!=null ? s.fees : parseFloat((s.revenue*TCG_FEE_RATE).toFixed(2));
       const net  = s.netProceeds!=null ? s.netProceeds : parseFloat((s.revenue-fees).toFixed(2));
       const profit = net - s.cogs;
       const margin = net > 0 ? ((profit/net)*100).toFixed(1) : '0.0';
-      return [s.date, s.sku, s.qty, s.salePrice.toFixed(2), s.revenue.toFixed(2), fees.toFixed(2), net.toFixed(2), s.cogs.toFixed(2), profit.toFixed(2), margin];
+      return [s.date, s.sku, s.qty, s.salePrice.toFixed(2), s.revenue.toFixed(2), fees.toFixed(2), net.toFixed(2), s.cogs.toFixed(2), profit.toFixed(2), margin, s.platform||'TCGPlayer'];
     });
     filename = `sales${sku?'-'+sku:''}${from?'-from-'+from:''}${to?'-to-'+to:''}.csv`;
   } else {
@@ -3763,7 +3787,7 @@ function deleteRevMonth(id) {
 function exportRevLedger() {
   if (!revMonths.length) { alert('No revenue data to export.'); return; }
   const sorted = [...revMonths].sort((a,b) => b.monthKey.localeCompare(a.monthKey));
-  const headers = ['Month','Gross Sales','Product Amount','Shipping','Orders','Avg Order Value','Total Fees','Net Sales','Refunds'];
+  const headers = ['Month','Gross Sales','Product Amount','Shipping','Orders','Avg Order Value','Total Fees','Net Sales','Refunds','Sealed Sold COGS','Break COGS','Profit'];
   const escape = v => `"${String(v||'').replace(/"/g,'""')}"`;
   const rows = sorted.map(m => [
     fmtMonthKey(m.monthKey),
@@ -3775,6 +3799,9 @@ function exportRevLedger() {
     (m.totalFees||0).toFixed(2),
     (m.netSales||0).toFixed(2),
     (m.totalRefund||0).toFixed(2),
+    sealedCogsForMonth(m.monthKey).sold.toFixed(2),
+    sealedCogsForMonth(m.monthKey).brk.toFixed(2),
+    ((m.netSales||0)-sealedCogsForMonth(m.monthKey).sold-sealedCogsForMonth(m.monthKey).brk).toFixed(2),
   ]);
   const csv = [headers.map(escape).join(','), ...rows.map(r=>r.map(escape).join(','))].join('\n');
   const blob = new Blob([csv], {type:'text/csv'});
@@ -3784,6 +3811,12 @@ function exportRevLedger() {
 }
 
 // ── REV RENDER ──
+// Sealed COGS for a month (YYYY-MM): sealed sold + sealed broken (FIFO cost only — no revenue)
+function sealedCogsForMonth(mk) {
+  const sold = sales.filter(r => (r.date||'').slice(0,7) === mk && (r.platform||'TCGPlayer') === 'TCGPlayer').reduce((s,r)=>s+(r.cogs||0),0);
+  const brk  = breaks.filter(r => (r.date||'').slice(0,7) === mk).reduce((s,r)=>s+(r.cogs||0),0);
+  return { sold, brk };
+}
 function renderRevenue() {
   const yearFilter = document.getElementById('rev-year-filter')?.value || '';
   const filtered = revMonths.filter(m => !yearFilter || m.monthKey.startsWith(yearFilter))
@@ -3791,13 +3824,14 @@ function renderRevenue() {
 
   const tbody = document.getElementById('rev-ledger-body');
   if (!filtered.length) {
-    if (tbody) tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:22px">No revenue data imported yet. Select a month and drop your TCGPlayer CSV above.</td></tr>';
+    if (tbody) tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;color:var(--muted);padding:22px">No revenue data imported yet. Select a month and drop your TCGPlayer CSV above.</td></tr>';
     return;
   }
 
   if (tbody) tbody.innerHTML = filtered.map(m => {
     const aov = (m.orderCount||0) > 0 ? (m.grossSales||0) / m.orderCount : 0;
     const net = m.netSales != null ? m.netSales : (m.grossSales||0) - (m.totalFees||0);
+    const cg = sealedCogsForMonth(m.monthKey);
     return `<tr>
       <td style="font-weight:500">${fmtMonthKey(m.monthKey)}</td>
       <td style="color:var(--sale)">${fmt$(m.grossSales||m.revenue||0)}</td>
@@ -3807,6 +3841,9 @@ function renderRevenue() {
       <td style="color:var(--muted)">${aov>0?fmt$(aov):'—'}</td>
       <td style="color:var(--accent3)">${fmt$(m.totalFees||0)}</td>
       <td style="color:var(--sale)">${fmt$(net)}</td>
+      <td style="color:var(--accent3)">${fmt$(cg.sold)}</td>
+      <td style="color:var(--accent3)">${fmt$(cg.brk)}</td>
+      <td style="color:${net-cg.sold-cg.brk>=0?'var(--sale)':'var(--accent3)'};font-weight:600">${fmt$(net-cg.sold-cg.brk)}</td>
       <td><button class="btn btn-sm btn-danger" onclick="deleteRevMonth(${m.id})">✕</button></td>
     </tr>`;
   }).join('');
@@ -3835,6 +3872,17 @@ function renderRevKPIs() {
   document.getElementById('rev-fees-sub').textContent = totalOrders>0?`${((totalFees/total)*100).toFixed(1)}% of gross`:'all time';
   document.getElementById('rev-net-total').textContent = fmt$(totalNet);
   document.getElementById('rev-net-sub').textContent = `${fmt$(total)} gross − ${fmt$(totalFees)} fees`;
+  { let sold=0, brk=0;
+    revMonths.forEach(m => { const c = sealedCogsForMonth(m.monthKey); sold += c.sold; brk += c.brk; });
+    const allSold = sales.filter(r=>(r.platform||'TCGPlayer')==='TCGPlayer').reduce((s,r)=>s+(r.cogs||0),0), allBrk = breaks.reduce((s,r)=>s+(r.cogs||0),0);
+    const outside = (allSold+allBrk) - (sold+brk);
+    const prof = totalNet - sold - brk;
+    const set = (id,v)=>{ const e=document.getElementById(id); if(e) e.textContent=v; };
+    set('rev-cogs-sold', fmt$(sold)); set('rev-cogs-break', fmt$(brk)); set('rev-cogs-total', fmt$(sold+brk));
+    set('rev-cogs-sub', outside > 0.005 ? `${fmt$(outside)} more falls in months with no revenue imported` : 'for imported months');
+    set('rev-profit', fmt$(prof));
+    set('rev-profit-sub', totalNet > 0 ? `${((prof/totalNet)*100).toFixed(1)}% of net sales` : 'net sales − sealed COGS');
+  }
   document.getElementById('rev-best-month').textContent = best ? fmtMonthKey(best.monthKey) : '—';
   document.getElementById('rev-best-val').textContent = best ? fmt$(best.grossSales||0) : '';
   document.getElementById('rev-avg').textContent = fmt$(avg);
@@ -5297,6 +5345,7 @@ async function sbPushSealed() {
           net_proceeds: s.netProceeds != null ? s.netProceeds : parseFloat(((s.revenue || 0) * (1 - TCG_FEE_RATE)).toFixed(2)),
           cogs:         s.cogs       || 0,
           breakdown:    s.breakdown  || [],
+          platform:     s.platform   || 'TCGPlayer',
         }));
         await sbFetch('sealed_sales', { method:'POST', body:JSON.stringify(batch) });
       }
@@ -5405,8 +5454,9 @@ async function sbPullSealed() {
       qty:         r.qty        || 0,
       salePrice:   parseFloat(r.sale_price)   || 0,
       revenue:     parseFloat(r.revenue)      || 0,
-      fees:        parseFloat(r.fees)         || null,
-      netProceeds: parseFloat(r.net_proceeds) || null,
+      fees:        r.fees != null ? parseFloat(r.fees) : null,
+      netProceeds: r.net_proceeds != null ? parseFloat(r.net_proceeds) : null,
+      platform:    r.platform || 'TCGPlayer',
       cogs:        parseFloat(r.cogs)         || 0,
       breakdown:   r.breakdown  || [],
     }));
