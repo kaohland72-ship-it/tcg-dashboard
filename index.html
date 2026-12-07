@@ -3818,9 +3818,19 @@ function sealedCogsForMonth(mk) {
   const brk  = breaks.filter(r => (r.date||'').slice(0,7) === mk).reduce((s,r)=>s+(r.cogs||0),0);
   return { sold, brk };
 }
+// Revenue months plus placeholder rows for months that have sealed COGS but no TCGPlayer import yet
+function revRowsWithCogs() {
+  const have = new Set(revMonths.map(m=>m.monthKey));
+  const extra = new Set();
+  [...sales.filter(r=>isTcgPlatform(r.platform)), ...breaks].forEach(r => {
+    const mk = (r.date||'').slice(0,7);
+    if (mk && !have.has(mk) && (r.cogs||0) > 0) extra.add(mk);
+  });
+  return [...revMonths, ...[...extra].map(mk => ({ id:null, monthKey:mk, stub:true }))];
+}
 function renderRevenue() {
   const yearFilter = document.getElementById('rev-year-filter')?.value || '';
-  const filtered = revMonths.filter(m => !yearFilter || m.monthKey.startsWith(yearFilter))
+  const filtered = revRowsWithCogs().filter(m => !yearFilter || m.monthKey.startsWith(yearFilter))
     .sort((a,b) => b.monthKey.localeCompare(a.monthKey));
 
   const tbody = document.getElementById('rev-ledger-body');
@@ -3834,7 +3844,7 @@ function renderRevenue() {
     const net = m.netSales != null ? m.netSales : (m.grossSales||0) - (m.totalFees||0);
     const cg = sealedCogsForMonth(m.monthKey);
     return `<tr>
-      <td style="font-weight:500">${fmtMonthKey(m.monthKey)}</td>
+      <td style="font-weight:500">${fmtMonthKey(m.monthKey)}${m.stub?' <span style="font-size:9px;color:var(--muted)" title="Sealed COGS exists for this month but no TCGPlayer revenue has been imported">(no revenue imported)</span>':''}</td>
       <td style="color:var(--sale)">${fmt$(m.grossSales||m.revenue||0)}</td>
       <td style="color:var(--muted)">${fmt$(m.productAmount||0)}</td>
       <td style="color:var(--muted)">${fmt$(m.shippingAmount||0)}</td>
@@ -3845,12 +3855,12 @@ function renderRevenue() {
       <td style="color:var(--accent3)">${fmt$(cg.sold)}</td>
       <td style="color:var(--accent3)">${fmt$(cg.brk)}</td>
       <td style="color:${net-cg.sold-cg.brk>=0?'var(--sale)':'var(--accent3)'};font-weight:600">${fmt$(net-cg.sold-cg.brk)}</td>
-      <td><button class="btn btn-sm btn-danger" onclick="deleteRevMonth(${m.id})">✕</button></td>
+      <td>${m.stub?'':`<button class="btn btn-sm btn-danger" onclick="deleteRevMonth(${m.id})">✕</button>`}</td>
     </tr>`;
   }).join('');
 
   // Year filter dropdown
-  const years = [...new Set(revMonths.map(m => m.monthKey.split('-')[0]))].sort().reverse();
+  const years = [...new Set(revRowsWithCogs().map(m => m.monthKey.split('-')[0]))].sort().reverse();
   const sel = document.getElementById('rev-year-filter');
   if (sel) { const prev=sel.value; sel.innerHTML='<option value="">All Years</option>'+years.map(y=>`<option value="${y}"${y===prev?' selected':''}>${y}</option>`).join(''); }
 }
@@ -3874,13 +3884,13 @@ function renderRevKPIs() {
   document.getElementById('rev-net-total').textContent = fmt$(totalNet);
   document.getElementById('rev-net-sub').textContent = `${fmt$(total)} gross − ${fmt$(totalFees)} fees`;
   { let sold=0, brk=0;
-    revMonths.forEach(m => { const c = sealedCogsForMonth(m.monthKey); sold += c.sold; brk += c.brk; });
     const allSold = sales.filter(r=>isTcgPlatform(r.platform)).reduce((s,r)=>s+(r.cogs||0),0), allBrk = breaks.reduce((s,r)=>s+(r.cogs||0),0);
-    const outside = (allSold+allBrk) - (sold+brk);
+    sold = allSold; brk = allBrk;
+    const outside = 0;
     const prof = totalNet - sold - brk;
     const set = (id,v)=>{ const e=document.getElementById(id); if(e) e.textContent=v; };
     set('rev-cogs-sold', fmt$(sold)); set('rev-cogs-break', fmt$(brk)); set('rev-cogs-total', fmt$(sold+brk));
-    set('rev-cogs-sub', outside > 0.005 ? `${fmt$(outside)} more falls in months with no revenue imported` : 'for imported months');
+    set('rev-cogs-sub', outside > 0.005 ? `${fmt$(outside)} more falls in months with no revenue imported` : 'all months (incl. those without a revenue import)');
     set('rev-profit', fmt$(prof));
     set('rev-profit-sub', totalNet > 0 ? `${((prof/totalNet)*100).toFixed(1)}% of net sales` : 'net sales − sealed COGS');
   }
@@ -3895,10 +3905,10 @@ function renderRevKPIs() {
 
 function renderRevChart() {
   const wrap = document.getElementById('rev-chart-wrap');
-  if (!revMonths.length) { wrap.style.display='none'; return; }
+  if (!revMonths.length && !revRowsWithCogs().length) { wrap.style.display='none'; return; }
   wrap.style.display = 'block';
 
-  const sorted = [...revMonths].sort((a,b) => a.monthKey.localeCompare(b.monthKey)).slice(-24);
+  const sorted = revRowsWithCogs().sort((a,b) => a.monthKey.localeCompare(b.monthKey)).slice(-24);
   const barsWrap = document.getElementById('rev-bars');
   barsWrap.innerHTML = '<canvas id="rev-canvas"></canvas>';
   const canvas = document.getElementById('rev-canvas');
